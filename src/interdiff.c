@@ -778,7 +778,9 @@ do_output_patch1_only (FILE *p1, FILE *out, int not_reverted)
 				}
 				break;
 			case '\\':
-				newline = 0;
+				/* Another one may follow a later line. */
+				if (!orig_lines && !new_lines)
+					newline = 0;
 				if (not_reverted || !no_revert_omitted)
 					fwrite (line, (size_t) got, 1, out);
 				break;

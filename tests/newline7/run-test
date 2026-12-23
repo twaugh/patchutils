@@ -1,0 +1,38 @@
+#!/bin/sh
+
+# This is an interdiff(1) and combinediff(1) testcase.
+# Test: Only one patch changes a file, whose last line has no newline
+# before or after the change.
+
+
+. ${top_srcdir-.}/tests/common.sh
+
+mkdir a b
+printf 'a\nb' > a/file
+printf 'a\nB' > b/file
+echo 1 > a/other
+echo 2 > b/other
+${DIFF} -u a/file b/file > patch1
+${DIFF} -u a/other b/other > patch2
+
+# Apply the output to file from $1 and other from $2, and expect file from $3.
+check () {
+	[ -s errors ] && exit 1
+	rm -rf work
+	mkdir work
+	cp $1/file $2/other work
+	(cd work && ${PATCH} -p1 < ../output) || exit 1
+	cmp work/file $3/file || exit 1
+}
+
+${INTERDIFF} patch2 patch1 2>errors > output || exit 1
+check a b b
+
+${INTERDIFF} patch1 patch2 2>errors > output || exit 1
+check b a a
+
+${COMBINEDIFF} patch1 patch2 2>errors > output || exit 1
+check a a b
+
+${COMBINEDIFF} patch2 patch1 2>errors > output || exit 1
+check a a b
